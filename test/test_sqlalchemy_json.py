@@ -3,7 +3,6 @@ import pickle
 import sys
 
 import pytest
-
 from sqlalchemy import (
     Column,
     ForeignKey,
@@ -12,9 +11,7 @@ from sqlalchemy import (
     create_engine,
     null,
 )
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
-
+from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy_json import (
     MutableJson,
     NestedMutableDict,
@@ -53,6 +50,7 @@ def session():
         yield session
     finally:
         session.close()
+        engine.dispose()
 
 
 @pytest.fixture
@@ -123,8 +121,8 @@ def test_nested_pickling():
     two = NestedMutableList([5, 6, 7, {"numbers": [8, 9, 10]}])
 
     # Force evaluation of _parents property
-    one._parents
-    two._parents
+    _ = one._parents
+    _ = two._parents
 
     one_reloaded = pickle.loads(pickle.dumps(one))
     two_reloaded = pickle.loads(pickle.dumps(two))

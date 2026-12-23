@@ -1,3 +1,11 @@
+.. note::
+
+   **Standalone maintenance copy** of `edelooff/sqlalchemy-json` (https://github.com/edelooff/sqlalchemy-json),
+   originally created by Elmer de Looff. This copy keeps the complete upstream history and the
+   original BSD license (see `LICENSE`); it is not affiliated with the original author.
+   Upstream had no commit since August 2023 while bug reports remained open. Fixes are
+   documented in the commit log.
+
 sqlalchemy-json
 ###############
 

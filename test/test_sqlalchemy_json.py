@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     Text,
     create_engine,
+    null,
 )
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
@@ -178,3 +179,19 @@ def test_mutable_json_list(session, author_with_list):
     session.commit()
 
     assert author_with_list.handles == ["@JohnDoe", "JohnDoe", "@mike_bianco"]
+
+
+def test_accepts_sql_null(session):
+    """SQL null expressions can be assigned to a mutable JSON column (issue #55)."""
+    article = Article(author="John Doe", content="very important", references=null())
+    assert article.references is None
+
+    session.add(article)
+    session.commit()
+    assert article.references is None
+
+
+def test_rejects_unsupported_type():
+    """Unsupported values raise ValueError instead of AttributeError."""
+    with pytest.raises(ValueError):
+        Article(references={1, 2, 3})

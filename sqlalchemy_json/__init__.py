@@ -1,4 +1,5 @@
 from sqlalchemy.ext.mutable import Mutable, MutableDict, MutableList
+from sqlalchemy.sql.elements import Null
 from sqlalchemy.types import JSON
 
 from .track import TrackedDict, TrackedList
@@ -37,7 +38,7 @@ class NestedMutableDict(TrackedDict, Mutable, _PickleMixin):
             return value
         if isinstance(value, dict):
             return cls(value)
-        return super(cls).coerce(key, value)
+        return super(NestedMutableDict, cls).coerce(key, value)
 
 
 class NestedMutableList(TrackedList, Mutable, _PickleMixin):
@@ -47,7 +48,7 @@ class NestedMutableList(TrackedList, Mutable, _PickleMixin):
             return value
         if isinstance(value, list):
             return cls(value)
-        return super(cls).coerce(key, value)
+        return super(NestedMutableList, cls).coerce(key, value)
 
 
 class NestedMutableContainer(Mutable):
@@ -56,15 +57,15 @@ class NestedMutableContainer(Mutable):
     @classmethod
     def coerce(cls, key, value):
         """Convert plain dictionary to NestedMutableContainer."""
-        if value is None:
-            return value
+        if value is None or isinstance(value, Null):
+            return None
         if isinstance(value, cls):
             return value
         if isinstance(value, dict):
             return NestedMutableDict.coerce(key, value)
         if isinstance(value, list):
             return NestedMutableList.coerce(key, value)
-        return super(cls).coerce(key, value)
+        return super(NestedMutableContainer, cls).coerce(key, value)
 
 
 def mutable_json_type(dbtype=JSON, nested=False):

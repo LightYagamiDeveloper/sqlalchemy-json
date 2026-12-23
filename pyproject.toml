@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlalchemy-json"
+version = "0.7.0"
+description = "JSON type with nested change tracking for SQLAlchemy"
+readme = "README.rst"
+requires-python = ">=3.9"
+license = "BSD-2-Clause"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Elmer de Looff", email = "elmer.delooff@gmail.com" },
+]
+keywords = ["sqlalchemy", "json", "mutable"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Database",
+  "Typing :: Typed",
+]
+dependencies = ["sqlalchemy>=0.7"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+dev = [
+  "pytest>=8",
+  "ruff>=0.17",
+  "mypy>=2.5",
+]
+
+[project.urls]
+Homepage = "https://github.com/edelooff/sqlalchemy-json"
+
+[tool.setuptools]
+packages = ["sqlalchemy_json"]
+
+[tool.setuptools.package-data]
+sqlalchemy_json = ["py.typed"]
+
+[tool.ruff]
+line-length = 98
+target-version = "py39"
+src = ["sqlalchemy_json", "test"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C4", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+filterwarnings = [
+  "error",
+  # third-party pytest plugin warning, unrelated to this project
+  "ignore:The configuration option .asyncio_default_fixture_loop_scope. is unset.*:pytest.PytestDeprecationWarning",
+]
+
+[tool.mypy]
+# mypy >= 2.5 no longer supports checking against 3.9; 3.10 is the oldest target it accepts.
+python_version = "3.10"
+strict = true
+show_error_codes = true
+
+[tool.ruff.lint.per-file-ignores]
+"sqlalchemy_json/track.py" = ["UP031"]

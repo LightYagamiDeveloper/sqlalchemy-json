@@ -6,26 +6,32 @@ A function for automatic conversion of dicts and lists to their tracked
 counterparts is also included.
 """
 
+from __future__ import annotations
+
 import logging
+from collections.abc import Iterable, Iterator, Mapping
 from itertools import chain
+from typing import Any, ClassVar, TypeVar
 
 from sqlalchemy.ext.mutable import Mutable
 
-
 logger = logging.getLogger(__name__)
 
+_T = TypeVar("_T")
 
-class TrackedObject(object):
+
+class TrackedObject:
     """A base class for delegated change-tracking."""
 
-    _type_mapping = {}
+    _type_mapping: ClassVar[dict[type, type[TrackedObject]]] = {}
+    parent: TrackedObject | None
 
-    def __new__(cls, *args, **kwds):
+    def __new__(cls, *args: Any, **kwds: Any) -> TrackedObject:
         tracked = super().__new__(cls, *args, **kwds)
         tracked.parent = None
         return tracked
 
-    def changed(self, message=None, *args):
+    def changed(self, message: str | None = None, *args: Any) -> None:
         """Marks the object as changed.
 
         If a `parent` attribute is set, the `changed()` method on the parent
@@ -39,10 +45,10 @@ class TrackedObject(object):
         if self.parent is not None:
             self.parent.changed()
         elif isinstance(self, Mutable):
-            super(TrackedObject, self).changed()
+            super().changed()  # type: ignore[misc]
 
     @classmethod
-    def register(cls, origin_type):
+    def register(cls, origin_type: type) -> Any:
         """Decorator for mutation tracker registration.
 
         The provided `origin_type` is mapped to the decorated class such that
@@ -50,15 +56,15 @@ class TrackedObject(object):
         to an instance of the decorated class.
         """
 
-        def decorator(tracked_type):
+        def decorator(tracked_type: _T) -> _T:
             """Adds the decorated class to the `_type_mapping` dictionary."""
-            cls._type_mapping[origin_type] = tracked_type
+            cls._type_mapping[origin_type] = tracked_type  # type: ignore[assignment]
             return tracked_type
 
         return decorator
 
     @classmethod
-    def convert(cls, obj, parent):
+    def convert(cls, obj: Any, parent: TrackedObject | None) -> Any:
         """Converts objects to registered tracked types
 
         This checks the type of the given object against the registered tracked
@@ -75,21 +81,23 @@ class TrackedObject(object):
             return new
         return obj
 
-    def convert_iterable(self, iterable):
+    def convert_iterable(self, iterable: Iterable[Any]) -> Iterator[Any]:
         """Generator to `convert` every member of the given iterable."""
         return (self.convert(item, self) for item in iterable)
 
-    def convert_items(self, items):
+    def convert_items(self, items: Iterable[tuple[Any, Any]]) -> Iterator[tuple[Any, Any]]:
         """Generator like `convert_iterable`, but for 2-tuple iterators."""
         return ((key, self.convert(value, self)) for key, value in items)
 
-    def convert_mapping(self, mapping):
+    def convert_mapping(
+        self, mapping: Mapping[Any, Any] | Iterable[tuple[Any, Any]]
+    ) -> Iterator[tuple[Any, Any]]:
         """Convenience method to track either a dict or a 2-tuple iterator."""
         if isinstance(mapping, dict):
             return self.convert_items(iter(mapping.items()))
         return self.convert_items(mapping)
 
-    def _repr(self):
+    def _repr(self) -> str:
         """Simple object representation."""
         return "<%(namespace)s.%(type)s object at 0x%(address)0xd>" % {
             "namespace": __name__,
@@ -99,45 +107,41 @@ class TrackedObject(object):
 
 
 @TrackedObject.register(dict)
-class TrackedDict(TrackedObject, dict):
+class TrackedDict(TrackedObject, dict[Any, Any]):
     """A TrackedObject implementation of the basic dictionary."""
 
-    def __init__(self, source=(), **kwds):
-        super(TrackedDict, self).__init__(
-            chain(self.convert_mapping(source), self.convert_mapping(kwds))
-        )
+    def __init__(self, source: Any = (), **kwds: Any) -> None:
+        super().__init__(chain(self.convert_mapping(source), self.convert_mapping(kwds)))
 
-    def __ior__(self, other):
+    def __ior__(self, other: Any) -> TrackedDict:  # type: ignore[misc]
         self.changed("__ior__: %r", other)
-        return super(TrackedDict, self).__ior__(self.convert(other, self))
+        return super().__ior__(self.convert(other, self))
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: Any, value: Any) -> None:
         self.changed("__setitem__: %r=%r", key, value)
-        super(TrackedDict, self).__setitem__(key, self.convert(value, self))
+        super().__setitem__(key, self.convert(value, self))
 
-    def __delitem__(self, key):
+    def __delitem__(self, key: Any) -> None:
         self.changed("__delitem__: %r", key)
-        super(TrackedDict, self).__delitem__(key)
+        super().__delitem__(key)
 
-    def clear(self):
+    def clear(self) -> None:
         self.changed("clear")
-        super(TrackedDict, self).clear()
+        super().clear()
 
-    def pop(self, *key_and_default):
+    def pop(self, *key_and_default: Any) -> Any:
         self.changed("pop: %r", key_and_default)
-        return super(TrackedDict, self).pop(*key_and_default)
+        return super().pop(*key_and_default)
 
-    def popitem(self):
+    def popitem(self) -> tuple[Any, Any]:
         self.changed("popitem")
-        return super(TrackedDict, self).popitem()
+        return super().popitem()
 
-    def update(self, source=(), **kwds):
+    def update(self, source: Any = (), **kwds: Any) -> None:  # type: ignore[override]
         self.changed("update(%r, %r)", source, kwds)
-        super(TrackedDict, self).update(
-            chain(self.convert_mapping(source), self.convert_mapping(kwds))
-        )
+        super().update(chain(self.convert_mapping(source), self.convert_mapping(kwds)))
 
-    def setdefault(self, key, default=None):
+    def setdefault(self, key: Any, default: Any = None) -> Any:
         if key in self:
             return self[key]
 
@@ -149,36 +153,36 @@ class TrackedDict(TrackedObject, dict):
 
 
 @TrackedObject.register(list)
-class TrackedList(TrackedObject, list):
+class TrackedList(TrackedObject, list[Any]):
     """A TrackedObject implementation of the basic list."""
 
-    def __init__(self, iterable=()):
-        super(TrackedList, self).__init__(self.convert_iterable(iterable))
+    def __init__(self, iterable: Iterable[Any] = ()) -> None:
+        super().__init__(self.convert_iterable(iterable))
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: Any, value: Any) -> None:
         self.changed("__setitem__: %r=%r", key, value)
-        super(TrackedList, self).__setitem__(key, self.convert(value, self))
+        super().__setitem__(key, self.convert(value, self))
 
-    def __delitem__(self, key):
+    def __delitem__(self, key: Any) -> None:
         self.changed("__delitem__: %r", key)
-        super(TrackedList, self).__delitem__(key)
+        super().__delitem__(key)
 
-    def append(self, item):
+    def append(self, item: Any) -> None:
         self.changed("append: %r", item)
-        super(TrackedList, self).append(self.convert(item, self))
+        super().append(self.convert(item, self))
 
-    def extend(self, iterable):
+    def extend(self, iterable: Iterable[Any]) -> None:
         self.changed("extend: %r", iterable)
-        super(TrackedList, self).extend(self.convert_iterable(iterable))
+        super().extend(self.convert_iterable(iterable))
 
-    def remove(self, value):
+    def remove(self, value: Any) -> None:
         self.changed("remove: %r", value)
-        return super(TrackedList, self).remove(value)
+        return super().remove(value)
 
-    def pop(self, index):
+    def pop(self, index: int = -1) -> Any:  # type: ignore[override]
         self.changed("pop: %d", index)
-        return super(TrackedList, self).pop(index)
+        return super().pop(index)
 
-    def sort(self, *, key=None, reverse=False):
+    def sort(self, *, key: Any = None, reverse: bool = False) -> None:
         self.changed("sort")
-        super(TrackedList, self).sort(key=key, reverse=reverse)
+        super().sort(key=key, reverse=reverse)

@@ -1,15 +1,19 @@
+from __future__ import annotations
+
+from typing import Any
+
 from sqlalchemy.ext.mutable import Mutable, MutableDict, MutableList
 from sqlalchemy.sql.elements import Null
-from sqlalchemy.types import JSON
+from sqlalchemy.types import JSON, TypeEngine
 
 from .track import TrackedDict, TrackedList
 
-__all__ = "MutableJson", "NestedMutableJson", "mutable_json_type"
+__all__ = ["MutableJson", "NestedMutableJson", "mutable_json_type"]
 __version__ = "0.7.0"
 
 
 class _PickleMixin:
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         d = self.__dict__.copy()
         d.pop("_parents", None)
         return d
@@ -19,7 +23,7 @@ class MutableContainer(Mutable):
     """SQLAlchemy `mutable` extension with single-level change tracking list or dict."""
 
     @classmethod
-    def coerce(cls, key, value):
+    def coerce(cls, key: str, value: Any) -> Any:
         if value is None:
             return value
         if isinstance(value, cls):
@@ -28,34 +32,34 @@ class MutableContainer(Mutable):
             return MutableDict.coerce(key, value)
         if isinstance(value, list):
             return MutableList.coerce(key, value)
-        return super(cls).coerce(key, value)
+        return super().coerce(key, value)
 
 
 class NestedMutableDict(TrackedDict, Mutable, _PickleMixin):
     @classmethod
-    def coerce(cls, key, value):
+    def coerce(cls, key: str, value: Any) -> Any:
         if isinstance(value, cls):
             return value
         if isinstance(value, dict):
             return cls(value)
-        return super(NestedMutableDict, cls).coerce(key, value)
+        return super().coerce(key, value)
 
 
 class NestedMutableList(TrackedList, Mutable, _PickleMixin):
     @classmethod
-    def coerce(cls, key, value):
+    def coerce(cls, key: str, value: Any) -> Any:
         if isinstance(value, cls):
             return value
         if isinstance(value, list):
             return cls(value)
-        return super(NestedMutableList, cls).coerce(key, value)
+        return super().coerce(key, value)
 
 
 class NestedMutableContainer(Mutable):
     """SQLAlchemy `mutable` extension with nested change tracking."""
 
     @classmethod
-    def coerce(cls, key, value):
+    def coerce(cls, key: str, value: Any) -> Any:
         """Convert plain dictionary to NestedMutableContainer."""
         if value is None or isinstance(value, Null):
             return None
@@ -65,10 +69,10 @@ class NestedMutableContainer(Mutable):
             return NestedMutableDict.coerce(key, value)
         if isinstance(value, list):
             return NestedMutableList.coerce(key, value)
-        return super(NestedMutableContainer, cls).coerce(key, value)
+        return super().coerce(key, value)
 
 
-def mutable_json_type(dbtype=JSON, nested=False):
+def mutable_json_type(dbtype: Any = JSON, nested: bool = False) -> TypeEngine[Any]:
     """Type creator for (optionally nested) mutable JSON column types.
 
     The default backend data type is sqlalchemy.types.JSON, but can be set to

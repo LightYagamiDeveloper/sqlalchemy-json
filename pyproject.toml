@@ -7,7 +7,7 @@ name = "sqlalchemy-json"
 version = "0.7.0"
 description = "JSON type with nested change tracking for SQLAlchemy"
 readme = "README.rst"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 license = "BSD-2-Clause"
 license-files = ["LICENSE"]
 authors = [
@@ -29,9 +29,9 @@ classifiers = [
 dependencies = ["sqlalchemy>=0.7"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=9"]
 dev = [
-  "pytest>=8",
+  "pytest>=9",
   "ruff>=0.17",
   "mypy>=2.5",
 ]
@@ -47,7 +47,7 @@ sqlalchemy_json = ["py.typed"]
 
 [tool.ruff]
 line-length = 98
-target-version = "py39"
+target-version = "py312"
 src = ["sqlalchemy_json", "test"]
 
 [tool.ruff.lint]
